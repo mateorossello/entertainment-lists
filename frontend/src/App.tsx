@@ -5,11 +5,13 @@ import {
   Navigate,
   useNavigate,
 } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, type ReactNode } from "react";
+import { queryClient } from "./api/queryClient";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { useAuth } from "./features/auth/useAuth";
 import Navbar from "./components/Navbar";
+import NotFound from "./components/NotFound";
 import Home from "./Home";
 import KitsuCatalog from "./features/kitsu/Catalog";
 import TmdbCatalog from "./features/tmdb/Catalog";
@@ -17,8 +19,6 @@ import Login from "./features/auth/Login";
 import Register from "./features/auth/Register";
 import Dashboard from "./features/lists/Dashboard";
 import ListDetails from "./features/lists/ListDetails";
-
-const queryClient = new QueryClient();
 
 const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   const { isAuthenticated } = useAuth();
@@ -86,6 +86,7 @@ function App() {
               <Route path="/manga" element={<KitsuCatalog type="manga" />} />
               <Route path="/movie" element={<TmdbCatalog type="movie" />} />
               <Route path="/tv" element={<TmdbCatalog type="tv" />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </div>
         </Router>

@@ -41,6 +41,12 @@ function TmdbCatalog({ type }: { type: string }) {
     setPage(0);
   };
 
+  const handleClearSearch = () => {
+    setSearchInput("");
+    setSearchQuery("");
+    setPage(0);
+  };
+
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
@@ -61,16 +67,7 @@ function TmdbCatalog({ type }: { type: string }) {
     );
   }
 
-  if (!backendTmdbResponse?.data || backendTmdbResponse.data.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <p className="text-2xl text-gray-600 font-bold mb-2">
-          No results found
-        </p>
-        <p className="text-gray-500">Try a different search</p>
-      </div>
-    );
-  }
+  const items = backendTmdbResponse?.data ?? [];
 
   return (
     <div className="flex flex-col flex-1 w-full">
@@ -84,6 +81,16 @@ function TmdbCatalog({ type }: { type: string }) {
             className="flex-1 px-4 py-2 border border-gray-300 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent text-lg"
           />
 
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={handleClearSearch}
+              className="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors shadow-sm text-lg cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+
           <button
             type="submit"
             className="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-800 transition-colors shadow-sm text-lg cursor-pointer"
@@ -93,10 +100,19 @@ function TmdbCatalog({ type }: { type: string }) {
         </form>
       </div>
 
-      <div
-        className={`grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 transition-opacity duration-100 ${isPlaceholderData ? "opacity-50 pointer-events-none" : "opacity-100"}`}
-      >
-        {backendTmdbResponse.data.map((item) => {
+      {items.length === 0 ? (
+        <div className="flex flex-col items-center justify-center min-h-[50vh]">
+          <p className="text-2xl text-gray-600 font-bold mb-2">
+            No results found
+          </p>
+          <p className="text-gray-500">Try a different search</p>
+        </div>
+      ) : (
+        <>
+          <div
+            className={`grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 transition-opacity duration-100 ${isPlaceholderData ? "opacity-50 pointer-events-none" : "opacity-100"}`}
+          >
+            {items.map((item) => {
           const title = item.title || item.name;
           const posterUrl = item.poster_path
             ? `https://image.tmdb.org/t/p/w500${item.poster_path}`
@@ -162,7 +178,7 @@ function TmdbCatalog({ type }: { type: string }) {
 
         <button
           onClick={() => setPage((page) => page + 1)}
-          disabled={!backendTmdbResponse.hasNextPage}
+          disabled={!backendTmdbResponse?.hasNextPage}
           className="w-12 h-12 flex items-center justify-center bg-blue-600 rounded-full text-white hover:bg-blue-800 disabled:bg-gray-400 disabled:cursor-not-allowed cursor-pointer transition-all duration-300 shadow hover:shadow-md"
           aria-label="Next Page"
         >
@@ -181,6 +197,8 @@ function TmdbCatalog({ type }: { type: string }) {
           </svg>
         </button>
       </div>
+        </>
+      )}
 
       {/* Add to List Modal */}
       {selectedEntityId && (

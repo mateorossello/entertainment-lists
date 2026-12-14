@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../auth/useAuth";
-import { fetchListDetails, removeEntityFromList } from "./api";
+import { fetchListDetails, removeEntityFromList, renameList } from "./api";
 import { KitsuListRenderer } from "../kitsu/ListRenderer";
 import { TmdbListRenderer } from "../tmdb/ListRenderer";
 import { ConfirmationModal } from "../../components/ConfirmationModal";
@@ -20,6 +20,8 @@ function ListDetails() {
   const { isAuthenticated } = useAuth();
   const [actionMessage, setActionMessage] = useState("");
   const [entityToRemove, setEntityToRemove] = useState<string | null>(null);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editedName, setEditedName] = useState("");
 
   const {
     data: listData,
@@ -54,6 +56,27 @@ function ListDetails() {
     }
   };
 
+  const handleRenameSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!listData || !editedName.trim()) return;
+
+    try {
+      await renameList(
+        listData.id,
+        editedName.trim(),
+        listData.provider,
+        listData.type,
+      );
+      setIsEditingName(false);
+      setActionMessage("Renamed successfully!");
+      refetch();
+      setTimeout(() => setActionMessage(""), 3000);
+    } catch {
+      setActionMessage("Failed to rename list");
+      setTimeout(() => setActionMessage(""), 3000);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
@@ -82,10 +105,57 @@ function ListDetails() {
     <div className="flex-1 bg-gray-100 p-8">
       <div className="max-w-6xl mx-auto">
         <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-4xl font-bold text-gray-800">
-              {listData.name}
-            </h1>
+          <div className="w-full">
+            {isEditingName ? (
+              <form
+                onSubmit={handleRenameSubmit}
+                className="flex flex-wrap items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={editedName}
+                  onChange={(event) => setEditedName(event.target.value)}
+                  className="px-3 py-2 text-2xl font-bold text-gray-800 bg-white border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+                  required
+                />
+                <button
+                  type="submit"
+                  className="cursor-pointer px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-800 font-medium"
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingName(false)}
+                  className="cursor-pointer px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium"
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <div className="flex items-center gap-3">
+                <h1 className="text-4xl font-bold text-gray-800">
+                  {listData.name}
+                </h1>
+                <button
+                  onClick={() => {
+                    setEditedName(listData.name);
+                    setIsEditingName(true);
+                  }}
+                  className="cursor-pointer p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-full transition-colors"
+                  aria-label="Rename list"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                  </svg>
+                </button>
+              </div>
+            )}
 
             <div className="flex space-x-2 mt-4">
               <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold capitalize shadow-sm">

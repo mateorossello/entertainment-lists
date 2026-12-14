@@ -19,8 +19,18 @@ function Navbar() {
       }
     }
 
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setActiveDropdown(null);
+      }
+    }
+
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   return (
@@ -33,7 +43,7 @@ function Navbar() {
       </Link>
 
       <div className="flex flex-wrap items-center gap-6">
-        <ul className="flex items-center space-x-4">
+        <ul ref={dropdownReference} className="flex items-center space-x-4">
           <li>
             <Link
               to="/"
@@ -49,6 +59,7 @@ function Navbar() {
                 onClick={() =>
                   setActiveDropdown(activeDropdown === key ? null : key)
                 }
+                aria-expanded={activeDropdown === key}
                 className="cursor-pointer inline-flex items-center rounded px-4 py-2 text-lg text-white transition-colors duration-400 border-2 border-white hover:bg-white hover:text-gray-600 font-medium"
               >
                 {configuration.label}

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import type { EntertainmentList } from "./api";
 import { fetchUserLists, addEntityToList } from "./api";
+import { queryClient } from "../../api/queryClient";
 
 interface AddToListModalProps {
   isOpen: boolean;
@@ -54,6 +55,9 @@ export function AddToListModal({
 
     try {
       await addEntityToList(listId, entityId);
+      await queryClient.invalidateQueries({
+        queryKey: ["listDetails", String(listId)],
+      });
       setActionMessage("Added successfully!");
       setTimeout(() => onClose(), 1500);
     } catch {

@@ -42,6 +42,22 @@ export const createList = async (
   });
 };
 
+export const renameList = async (
+  id: number,
+  name: string,
+  provider: string,
+  type: string,
+) => {
+  return await fetchWithAuth(`/entertainment-list/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({
+      name,
+      provider,
+      type,
+    }),
+  });
+};
+
 export const deleteList = async (id: number) => {
   return await fetchWithAuth(`/entertainment-list/${id}`, {
     method: "DELETE",

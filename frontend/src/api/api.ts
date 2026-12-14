@@ -1,4 +1,5 @@
-export const API_BASE_URL = "http://localhost:8080/api";
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080/api";
 
 export const fetchPublic = async (
   endpoint: string,
@@ -51,7 +52,7 @@ export const fetchWithAuth = async (
   if (response.status === 401) {
     localStorage.removeItem("token");
     window.dispatchEvent(new Event("auth:unauthorized"));
-    return null;
+    throw new Error("Unauthorized");
   }
 
   if (!response.ok) {
