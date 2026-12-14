@@ -117,7 +117,8 @@ public class EntertainmentEntityServiceKitsu implements EntertainmentEntityServi
     }
 
     private int extractPage(Map<String, String> parameters, int defaultPage) {
-        return parameters.get("page") != null ? Integer.parseInt(parameters.get("page")) : defaultPage;
+        int page = parameters.get("page") != null ? Integer.parseInt(parameters.get("page")) : defaultPage;
+        return Math.max(0, page);
     }
 
     private int extractOffset(int page, int limit) {

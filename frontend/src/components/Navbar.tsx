@@ -53,34 +53,36 @@ function Navbar() {
             </Link>
           </li>
 
-          {Object.entries(PROVIDERS_CONFIGURATION).map(([key, configuration]) => (
-            <li className="relative" key={key}>
-              <button
-                onClick={() =>
-                  setActiveDropdown(activeDropdown === key ? null : key)
-                }
-                aria-expanded={activeDropdown === key}
-                className="cursor-pointer inline-flex items-center rounded px-4 py-2 text-lg text-white transition-colors duration-400 border-2 border-white hover:bg-white hover:text-gray-600 font-medium"
-              >
-                {configuration.label}
-              </button>
+          {Object.entries(PROVIDERS_CONFIGURATION).map(
+            ([key, configuration]) => (
+              <li className="relative" key={key}>
+                <button
+                  onClick={() =>
+                    setActiveDropdown(activeDropdown === key ? null : key)
+                  }
+                  aria-expanded={activeDropdown === key}
+                  className="cursor-pointer inline-flex items-center rounded px-4 py-2 text-lg text-white transition-colors duration-400 border-2 border-white hover:bg-white hover:text-gray-600 font-medium"
+                >
+                  {configuration.label}
+                </button>
 
-              {activeDropdown === key && (
-                <div className="absolute top-full right-0 mt-2 bg-gray-700 rounded shadow-lg flex flex-col min-w-[120px] z-10">
-                  {configuration.types.map((type, index) => (
-                    <Link
-                      key={type.value}
-                      to={`/${type.value}`}
-                      onClick={() => setActiveDropdown(null)}
-                      className={`px-4 py-2 text-white hover:bg-gray-500 transition-colors duration-200 ${index === 0 ? "rounded-t" : ""} ${index === configuration.types.length - 1 ? "rounded-b" : ""}`}
-                    >
-                      {type.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </li>
-          ))}
+                {activeDropdown === key && (
+                  <div className="absolute top-full right-0 mt-2 bg-gray-700 rounded shadow-lg flex flex-col min-w-[120px] z-10">
+                    {configuration.types.map((type, index) => (
+                      <Link
+                        key={type.value}
+                        to={`/${type.value}`}
+                        onClick={() => setActiveDropdown(null)}
+                        className={`px-4 py-2 text-white hover:bg-gray-500 transition-colors duration-200 ${index === 0 ? "rounded-t" : ""} ${index === configuration.types.length - 1 ? "rounded-b" : ""}`}
+                      >
+                        {type.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </li>
+            ),
+          )}
         </ul>
 
         <div className="hidden sm:block w-px h-8 bg-gray-400"></div>

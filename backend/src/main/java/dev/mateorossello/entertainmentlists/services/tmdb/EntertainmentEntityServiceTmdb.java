@@ -120,7 +120,8 @@ public class EntertainmentEntityServiceTmdb implements EntertainmentEntityServic
     }
 
     private int extractPage(Map<String, String> parameters) {
-        return parameters.get("page") != null ? Integer.parseInt(parameters.get("page")) : 0;
+        int page = parameters.get("page") != null ? Integer.parseInt(parameters.get("page")) : 0;
+        return Math.max(0, page);
     }
 
     private PaginatedResponse createPaginatedResponse(JsonNode jsonNode) {

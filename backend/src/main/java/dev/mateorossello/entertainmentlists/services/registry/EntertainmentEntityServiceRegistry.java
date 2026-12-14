@@ -1,9 +1,9 @@
 package dev.mateorossello.entertainmentlists.services.registry;
 
 import dev.mateorossello.entertainmentlists.services.EntertainmentEntityService;
-import java.util.function.Function;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 

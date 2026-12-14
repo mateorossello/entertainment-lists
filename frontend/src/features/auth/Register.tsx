@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { fetchPublic } from "../../api/api";
 
@@ -9,6 +9,15 @@ function Register() {
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const redirectTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimeoutRef.current !== null) {
+        clearTimeout(redirectTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -29,7 +38,7 @@ function Register() {
       });
 
       setSuccess("Registration successful!");
-      setTimeout(() => {
+      redirectTimeoutRef.current = window.setTimeout(() => {
         navigate("/login");
       }, 2000);
     } catch (error: unknown) {
@@ -76,6 +85,7 @@ function Register() {
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+              maxLength={100}
               required
               placeholder="Choose a username"
             />
@@ -94,6 +104,7 @@ function Register() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+              maxLength={100}
               required
               placeholder="Choose a password"
             />

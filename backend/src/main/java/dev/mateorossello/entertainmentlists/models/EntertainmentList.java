@@ -1,7 +1,8 @@
 package dev.mateorossello.entertainmentlists.models;
 
 import jakarta.persistence.*;
-import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import lombok.*;
 
 @Entity
@@ -32,7 +33,7 @@ public class EntertainmentList {
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "entertainment_list_entities", joinColumns = @JoinColumn(name = "entertainment_list_id"))
     @Column(name = "entertainment_entity_id")
-    private List<Long> entertainmentEntityIds;
+    private Set<Long> entertainmentEntityIds = new LinkedHashSet<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)

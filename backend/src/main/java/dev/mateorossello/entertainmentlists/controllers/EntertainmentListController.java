@@ -11,7 +11,6 @@ import java.security.Principal;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/api/entertainment-list")
@@ -25,7 +24,7 @@ public class EntertainmentListController {
     }
 
     @GetMapping("/{id}")
-    public Mono<EntertainmentListOutputDetailed> getListById(@PathVariable Long id, Principal principal) {
+    public EntertainmentListOutputDetailed getListById(@PathVariable Long id, Principal principal) {
         return entertainmentListService.getListById(id, principal.getName());
     }
 

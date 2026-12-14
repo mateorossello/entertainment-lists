@@ -13,8 +13,8 @@ import { useAuth } from "./features/auth/useAuth";
 import Navbar from "./components/Navbar";
 import NotFound from "./components/NotFound";
 import Home from "./Home";
-import KitsuCatalog from "./features/kitsu/Catalog";
-import TmdbCatalog from "./features/tmdb/Catalog";
+import Catalog from "./features/catalog/Catalog";
+import { PROVIDERS_CONFIGURATION } from "./configuration/providers";
 import Login from "./features/auth/Login";
 import Register from "./features/auth/Register";
 import Dashboard from "./features/lists/Dashboard";
@@ -82,10 +82,18 @@ function App() {
                 }
               />
 
-              <Route path="/anime" element={<KitsuCatalog type="anime" />} />
-              <Route path="/manga" element={<KitsuCatalog type="manga" />} />
-              <Route path="/movie" element={<TmdbCatalog type="movie" />} />
-              <Route path="/tv" element={<TmdbCatalog type="tv" />} />
+              {Object.entries(PROVIDERS_CONFIGURATION).flatMap(
+                ([provider, configuration]) =>
+                  configuration.types.map((typeOption) => (
+                    <Route
+                      key={`${provider}-${typeOption.value}`}
+                      path={`/${typeOption.value}`}
+                      element={
+                        <Catalog provider={provider} type={typeOption.value} />
+                      }
+                    />
+                  )),
+              )}
               <Route path="*" element={<NotFound />} />
             </Routes>
           </div>

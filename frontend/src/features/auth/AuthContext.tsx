@@ -18,10 +18,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [token]);
 
   const login = (newToken: string) => {
+    localStorage.setItem("token", newToken);
     setToken(newToken);
   };
 
   const logout = () => {
+    localStorage.removeItem("token");
     setToken(null);
     queryClient.clear();
   };
