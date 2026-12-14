@@ -25,8 +25,8 @@ public class EntertainmentListController {
     }
 
     @GetMapping("/{id}")
-    public Mono<EntertainmentListOutputDetailed> getListById(@PathVariable Long id) {
-        return entertainmentListService.getListById(id);
+    public Mono<EntertainmentListOutputDetailed> getListById(@PathVariable Long id, Principal principal) {
+        return entertainmentListService.getListById(id, principal.getName());
     }
 
     @GetMapping

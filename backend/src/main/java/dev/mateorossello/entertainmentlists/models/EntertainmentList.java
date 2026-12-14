@@ -26,7 +26,7 @@ public class EntertainmentList {
     @Column(nullable = false)
     private String provider;
 
-    @Column(nullable = true)
+    @Column(nullable = false)
     private String type;
 
     @ElementCollection(fetch = FetchType.LAZY)

@@ -1,5 +1,6 @@
 package dev.mateorossello.entertainmentlists.services;
 
+import dev.mateorossello.entertainmentlists.exceptions.ConflictException;
 import dev.mateorossello.entertainmentlists.models.Role;
 import dev.mateorossello.entertainmentlists.models.User;
 import dev.mateorossello.entertainmentlists.repositories.UserRepository;
@@ -26,7 +27,7 @@ public class UserService implements UserDetailsService {
 
     public void registerUser(String username, String rawPassword) {
         if (userRepository.findByUsername(username).isPresent()) {
-            throw new IllegalArgumentException("Username already exists");
+            throw new ConflictException("Username already exists");
         }
 
         User user = new User();

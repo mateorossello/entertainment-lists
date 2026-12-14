@@ -3,6 +3,7 @@ package dev.mateorossello.entertainmentlists.services;
 import dev.mateorossello.entertainmentlists.dtos.EntertainmentListInput;
 import dev.mateorossello.entertainmentlists.dtos.EntertainmentListOutput;
 import dev.mateorossello.entertainmentlists.dtos.EntertainmentListOutputDetailed;
+import dev.mateorossello.entertainmentlists.exceptions.ResourceNotFoundException;
 import dev.mateorossello.entertainmentlists.models.EntertainmentList;
 import dev.mateorossello.entertainmentlists.models.User;
 import dev.mateorossello.entertainmentlists.repositories.EntertainmentListRepository;
@@ -33,8 +34,8 @@ public class EntertainmentListService {
         return lists.stream().map(this::mapToOutput).collect(Collectors.toList());
     }
 
-    public Mono<EntertainmentListOutputDetailed> getListById(Long id) {
-        EntertainmentList list = entertainmentListRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Entertainment list not found for ID " + id));
+    public Mono<EntertainmentListOutputDetailed> getListById(Long id, String username) {
+        EntertainmentList list = findByIdAndUsernameOrThrow(id, username);
         
         List<Long> entityIds = list.getEntertainmentEntityIds();
 
@@ -61,12 +62,15 @@ public class EntertainmentListService {
     }
 
     public EntertainmentList createList(EntertainmentListInput input, String username) {
-        User user = userRepository.findByUsername(username).orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+        User user = userRepository.findByUsername(username).orElseThrow(() -> new ResourceNotFoundException("User not found: " + username));
+
+        EntertainmentEntityService providerService = entityServiceRegistry.getService(input.provider());
+        providerService.validateType(input.type());
                 
         EntertainmentList newList = new EntertainmentList();
         newList.setName(input.name());
-        newList.setEntertainmentEntityIds(input.entertainmentEntityIds());
-        newList.setProvider(input.provider());
+        newList.setEntertainmentEntityIds(input.entertainmentEntityIds() != null ? new ArrayList<>(input.entertainmentEntityIds()) : new ArrayList<>());
+        newList.setProvider(providerService.getProviderName());
         newList.setType(input.type());
         newList.setUser(user);
         
@@ -75,17 +79,22 @@ public class EntertainmentListService {
 
     public EntertainmentList updateList(Long id, EntertainmentListInput input, String username) {
         EntertainmentList list = findByIdAndUsernameOrThrow(id, username);
+
+        EntertainmentEntityService providerService = entityServiceRegistry.getService(input.provider());
+        providerService.validateType(input.type());
         
-        if (!list.getProvider().equals(input.provider())) {
+        if (!list.getProvider().equals(providerService.getProviderName())) {
             throw new IllegalArgumentException("Entertainment list provider does not match");
         }
 
-        if (list.getType() != null && !list.getType().equals(input.type())) {
+        if (!list.getType().equals(input.type())) {
             throw new IllegalArgumentException("Entertainment list type does not match");
         }
 
         list.setName(input.name());
-        list.setEntertainmentEntityIds(input.entertainmentEntityIds());
+        if (input.entertainmentEntityIds() != null) {
+            list.setEntertainmentEntityIds(new ArrayList<>(input.entertainmentEntityIds()));
+        }
 
         return entertainmentListRepository.save(list);
     }
@@ -121,7 +130,7 @@ public class EntertainmentListService {
     }
 
     private EntertainmentList findByIdAndUsernameOrThrow(Long id, String username) {
-        return entertainmentListRepository.findByIdAndUserUsername(id, username).orElseThrow(() -> new IllegalArgumentException("Entertainment list not found for ID " + id));
+        return entertainmentListRepository.findByIdAndUserUsername(id, username).orElseThrow(() -> new ResourceNotFoundException("Entertainment list not found for ID " + id));
     }
 
     private EntertainmentListOutput mapToOutput(EntertainmentList list) {
