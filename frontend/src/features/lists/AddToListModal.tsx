@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
-import type { EntertainmentList } from "./api";
-import { fetchUserLists, addEntityToList } from "./api";
+import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import { useUserLists, useAddEntityToList } from "./useLists";
 
 interface AddToListModalProps {
   isOpen: boolean;
@@ -10,6 +10,11 @@ interface AddToListModalProps {
   provider: string;
 }
 
+interface ActionStatus {
+  type: "success" | "error";
+  text: string;
+}
+
 export function AddToListModal({
   isOpen,
   onClose,
@@ -17,51 +22,54 @@ export function AddToListModal({
   type,
   provider,
 }: AddToListModalProps) {
-  const [userLists, setUserLists] = useState<EntertainmentList[]>([]);
-  const [loadingLists, setLoadingLists] = useState(false);
-  const [actionMessage, setActionMessage] = useState("");
-
-  const loadLists = useCallback(async () => {
-    setActionMessage("");
-    setLoadingLists(true);
-
-    try {
-      const lists = await fetchUserLists();
-
-      setUserLists(
-        lists.filter(
-          (list) => list.type === type && list.provider === provider,
-        ),
-      );
-    } catch {
-      setActionMessage("Failed to load lists");
-    } finally {
-      setLoadingLists(false);
-    }
-  }, [type, provider]);
+  const [actionStatus, setActionStatus] = useState<ActionStatus | null>(null);
+  const closeTimeoutRef = useRef<number | null>(null);
+  const {
+    data: allLists = [],
+    isLoading: loadingLists,
+    isError,
+  } = useUserLists(isOpen);
+  const addMutation = useAddEntityToList();
 
   useEffect(() => {
-    if (isOpen) {
-      loadLists();
-    } else {
-      setActionMessage("");
-      setUserLists([]);
+    if (!isOpen) {
+      setActionStatus(null);
+      if (closeTimeoutRef.current !== null) {
+        clearTimeout(closeTimeoutRef.current);
+        closeTimeoutRef.current = null;
+      }
     }
-  }, [isOpen, loadLists]);
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimeoutRef.current !== null) {
+        clearTimeout(closeTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const userLists = allLists.filter(
+    (list) => list.type === type && list.provider === provider,
+  );
 
   const handleAddToList = async (listId: number) => {
-    if (!entityId) return;
+    if (!entityId || addMutation.isPending) return;
 
     try {
-      await addEntityToList(listId, entityId);
-      setActionMessage("Added successfully!");
-      setTimeout(() => onClose(), 1500);
+      await addMutation.mutateAsync({ listId, entityId });
+      setActionStatus({ type: "success", text: "Added successfully!" });
+      closeTimeoutRef.current = window.setTimeout(() => onClose(), 1500);
     } catch {
-      setActionMessage("Failed to add to list");
+      setActionStatus({ type: "error", text: "Failed to add to list" });
     }
   };
 
   if (!isOpen) return null;
+
+  const displayStatus: ActionStatus | null =
+    actionStatus ??
+    (isError ? { type: "error", text: "Failed to load lists" } : null);
 
   return (
     <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
@@ -77,15 +85,15 @@ export function AddToListModal({
           </button>
         </div>
 
-        {actionMessage && (
+        {displayStatus && (
           <div
             className={`mb-4 px-4 py-3 rounded ${
-              actionMessage.includes("success")
+              displayStatus.type === "success"
                 ? "bg-green-100 text-green-700"
                 : "bg-red-100 text-red-700"
             }`}
           >
-            {actionMessage}
+            {displayStatus.text}
           </div>
         )}
 
@@ -96,9 +104,16 @@ export function AddToListModal({
           </div>
         ) : userLists.length === 0 ? (
           <div className="text-center py-4">
-            <p className="text-gray-600 mb-2">
+            <p className="text-gray-600 mb-4">
               You don't have any {type} lists.
             </p>
+            <Link
+              to="/dashboard"
+              onClick={onClose}
+              className="inline-block px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-800 transition-colors"
+            >
+              Go to My Lists
+            </Link>
           </div>
         ) : (
           <div className="max-h-60 overflow-y-auto space-y-2">
@@ -106,7 +121,8 @@ export function AddToListModal({
               <button
                 key={list.id}
                 onClick={() => handleAddToList(list.id)}
-                className="cursor-pointer w-full text-left px-4 py-3 bg-gray-50 hover:bg-blue-50 border border-gray-200 rounded transition-colors"
+                disabled={addMutation.isPending}
+                className="cursor-pointer w-full text-left px-4 py-3 bg-gray-50 hover:bg-blue-50 border border-gray-200 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="font-bold text-gray-800">{list.name}</span>
               </button>

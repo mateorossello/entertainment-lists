@@ -1,4 +1,7 @@
-export const API_BASE_URL = "http://localhost:8080/api";
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080/api";
+
+// --- Public requests (catalogs & auth) ---
 
 export const fetchPublic = async (
   endpoint: string,
@@ -28,6 +31,8 @@ export const fetchPublic = async (
   return response;
 };
 
+// --- Authenticated requests (JWT Bearer) ---
+
 export const fetchWithAuth = async (
   endpoint: string,
   options: RequestInit = {},
@@ -50,8 +55,10 @@ export const fetchWithAuth = async (
 
   if (response.status === 401) {
     localStorage.removeItem("token");
+    // AuthInterceptor listens for this event to clear React Query cache and redirect to /login
     window.dispatchEvent(new Event("auth:unauthorized"));
-    return null;
+    // Throw instead of returning null so React Query treats the request as failed rather than caching null
+    throw new Error("Unauthorized");
   }
 
   if (!response.ok) {

@@ -1,5 +1,7 @@
 import { fetchWithAuth } from "../../api/api";
 
+// --- Types ---
+
 export interface EntertainmentList {
   id: number;
   name: string;
@@ -14,6 +16,8 @@ export interface ListDetailsData {
   type: string;
   metadata: unknown[];
 }
+
+// --- List CRUD ---
 
 export const fetchUserLists = async (): Promise<EntertainmentList[]> => {
   const data = await fetchWithAuth("/entertainment-list");
@@ -42,11 +46,30 @@ export const createList = async (
   });
 };
 
+export const renameList = async (
+  id: number,
+  name: string,
+  provider: string,
+  type: string,
+) => {
+  return await fetchWithAuth(`/entertainment-list/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({
+      name,
+      provider,
+      type,
+      // Omit entertainmentEntityIds so the backend preserves existing items on rename
+    }),
+  });
+};
+
 export const deleteList = async (id: number) => {
   return await fetchWithAuth(`/entertainment-list/${id}`, {
     method: "DELETE",
   });
 };
+
+// --- List entities ---
 
 export const addEntityToList = async (listId: number, entityId: string) => {
   return await fetchWithAuth(

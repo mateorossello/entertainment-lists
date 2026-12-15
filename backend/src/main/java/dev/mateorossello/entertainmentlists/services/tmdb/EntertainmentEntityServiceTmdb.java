@@ -5,6 +5,8 @@ import dev.mateorossello.entertainmentlists.services.EntertainmentEntityService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
@@ -14,18 +16,27 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+@Slf4j
 @Service
 public class EntertainmentEntityServiceTmdb implements EntertainmentEntityService {
-     // Example of a specific service for TMDB entities
-     // Supports types: movie, tv
+    // Example of a specific service for TMDB entities
+    // Supports types: movie, tv
 
     private static final String PROVIDER_NAME = "TMDB";
+    private static final Set<String> SUPPORTED_TYPES = Set.of("movie", "tv");
     private static final String BASE_URL = "https://api.themoviedb.org/3/";
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
+    private final boolean apiKeyConfigured;
 
     public EntertainmentEntityServiceTmdb(WebClient.Builder webClientBuilder, ObjectMapper objectMapper, @Value("${tmdb.api-key:}") String apiKey) {
-        this.webClient = webClientBuilder.baseUrl(BASE_URL)
+        this.apiKeyConfigured = apiKey != null && !apiKey.isBlank();
+        if (!this.apiKeyConfigured) {
+            log.warn("TMDB API key is not configured, so TMDB endpoints will fail until TMDB_API_KEY is provided");
+        }
+
+        this.webClient = webClientBuilder.clone()
+            .baseUrl(BASE_URL)
             .defaultHeader("Authorization", "Bearer " + apiKey)
             .defaultHeader("Accept", "application/json")
             .build();
@@ -38,32 +49,39 @@ public class EntertainmentEntityServiceTmdb implements EntertainmentEntityServic
     }
 
     @Override
-    public Mono<Map<String, Object>> getEntityById(Long id, Map<String, String> parameters) {
-        String type = parameters.get("type");
+    public Set<String> getSupportedTypes() {
+        return SUPPORTED_TYPES;
+    }
 
-        if (type == null) {
-            return Mono.error(new IllegalArgumentException("Type parameter is required"));
+    private void ensureApiKeyConfigured() {
+        if (!apiKeyConfigured) {
+            throw new IllegalStateException("TMDB API key is not configured");
         }
+    }
+
+    @Override
+    public Mono<Map<String, Object>> getEntityById(Long id, Map<String, String> parameters) {
+        ensureApiKeyConfigured();
+        String type = parameters.get("type");
+        validateType(type);
 
         return webClient.get()
-            .uri(uriBuilder -> uriBuilder.path(type + "/" + id).build())
+            .uri(uriBuilder -> uriBuilder.pathSegment(type, String.valueOf(id)).build())
             .retrieve()
             .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
 
     @Override
     public Mono<PaginatedResponse> getAllEntities(Map<String, String> parameters) {
+        ensureApiKeyConfigured();
         String type = parameters.get("type");
-
-        if (type == null) {
-            return Mono.error(new IllegalArgumentException("Type parameter is required"));
-        }
+        validateType(type);
 
         int page = extractPage(parameters);
 
         return webClient.get()
             .uri(uriBuilder -> {
-                uriBuilder.path("discover/" + type)
+                uriBuilder.pathSegment("discover", type)
                     .queryParam("page", page + 1);
                 
                 if (parameters.containsKey("sort")) {
@@ -79,18 +97,20 @@ public class EntertainmentEntityServiceTmdb implements EntertainmentEntityServic
 
     @Override
     public Mono<PaginatedResponse> searchEntities(Map<String, String> parameters) {
+        ensureApiKeyConfigured();
         String type = parameters.get("type");
-        String query = parameters.get("query");
+        validateType(type);
 
-        if (type == null || query == null) {
-            return Mono.error(new IllegalArgumentException("Type and query parameters are required"));
+        String query = parameters.get("query");
+        if (query == null || query.isBlank()) {
+            return Mono.error(new IllegalArgumentException("Query parameter is required"));
         }
 
         int page = extractPage(parameters);
 
         return webClient.get()
             .uri(uriBuilder -> uriBuilder
-                .path("search/" + type)
+                .pathSegment("search", type)
                 .queryParam("query", query)
                 .queryParam("page", page + 1)
                 .build())
@@ -100,7 +120,8 @@ public class EntertainmentEntityServiceTmdb implements EntertainmentEntityServic
     }
 
     private int extractPage(Map<String, String> parameters) {
-        return parameters.get("page") != null ? Integer.parseInt(parameters.get("page")) : 0;
+        int page = parameters.get("page") != null ? Integer.parseInt(parameters.get("page")) : 0;
+        return Math.max(0, page);
     }
 
     private PaginatedResponse createPaginatedResponse(JsonNode jsonNode) {

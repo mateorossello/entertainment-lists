@@ -1,91 +1,119 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 import { PROVIDERS_CONFIGURATION } from "../../configuration/providers";
 import type { EntertainmentList } from "./api";
-import { fetchUserLists, createList, deleteList } from "./api";
+import {
+  useUserLists,
+  useCreateList,
+  useRenameList,
+  useDeleteList,
+} from "./useLists";
+import { EditIcon } from "../../components/EditIcon";
 import { TrashIcon } from "../../components/TrashIcon";
 import { ConfirmationModal } from "../../components/ConfirmationModal";
 
 function Dashboard() {
-  const [lists, setLists] = useState<EntertainmentList[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { isAuthenticated } = useAuth();
+  const {
+    data: lists = [],
+    isLoading,
+    error: queryError,
+  } = useUserLists(isAuthenticated);
+  const createMutation = useCreateList();
+  const renameMutation = useRenameList();
+  const deleteMutation = useDeleteList();
+
+  const [mutationError, setMutationError] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [listToRename, setListToRename] = useState<EntertainmentList | null>(
+    null,
+  );
+  const [renameValue, setRenameValue] = useState("");
   const [listToDelete, setListToDelete] = useState<number | null>(null);
   const [newListName, setNewListName] = useState("");
   const [newListProvider, setNewListProvider] = useState("KITSU");
   const [newListType, setNewListType] = useState("anime");
-  const { isAuthenticated } = useAuth();
 
-  const loadLists = useCallback(async () => {
-    try {
-      setLoading(true);
-      const data = await fetchUserLists();
-      setLists(data);
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        setError(error.message || "Failed to load your lists");
-      } else {
-        setError("An unexpected error occurred");
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      loadLists();
-    }
-  }, [isAuthenticated, loadLists]);
-
-  const handleCreateList = async (event: React.FormEvent) => {
-    event.preventDefault();
-
-    try {
-      await createList(newListName, newListProvider, newListType);
-
-      setShowCreateModal(false);
-      setNewListName("");
-      setNewListProvider("KITSU");
-      setNewListType("anime");
-      loadLists();
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        setError(error.message || "Failed to create list");
-      } else {
-        setError("An unexpected error occurred");
-      }
-    }
-  };
-
-  const confirmDelete = (id: number) => {
-    setListToDelete(id);
-  };
-
-  const executeDelete = async () => {
-    if (listToDelete === null) return;
-
-    try {
-      await deleteList(listToDelete);
-
-      loadLists();
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        setError(error.message || "Failed to delete list");
-      } else {
-        setError("An unexpected error occurred");
-      }
-    } finally {
-      setListToDelete(null);
-    }
-  };
+  const errorMessage =
+    mutationError || (queryError instanceof Error ? queryError.message : "");
 
   const clearForm = () => {
     setNewListName("");
     setNewListProvider("KITSU");
     setNewListType("anime");
+  };
+
+  const handleCreateList = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmedName = newListName.trim();
+    if (!trimmedName) {
+      setMutationError("List name cannot be empty");
+      return;
+    }
+    setMutationError("");
+
+    try {
+      await createMutation.mutateAsync({
+        name: trimmedName,
+        provider: newListProvider,
+        type: newListType,
+      });
+
+      setShowCreateModal(false);
+      clearForm();
+    } catch (error: unknown) {
+      setMutationError(
+        error instanceof Error ? error.message : "Failed to create list",
+      );
+    }
+  };
+
+  const openRenameModal = (list: EntertainmentList) => {
+    setMutationError("");
+    setListToRename(list);
+    setRenameValue(list.name);
+  };
+
+  const handleRenameList = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!listToRename) return;
+    const trimmedName = renameValue.trim();
+    if (!trimmedName) {
+      setMutationError("List name cannot be empty");
+      return;
+    }
+    setMutationError("");
+
+    try {
+      await renameMutation.mutateAsync({
+        id: listToRename.id,
+        name: trimmedName,
+        provider: listToRename.provider,
+        type: listToRename.type,
+      });
+      setListToRename(null);
+      setRenameValue("");
+    } catch (error: unknown) {
+      setMutationError(
+        error instanceof Error ? error.message : "Failed to rename list",
+      );
+    }
+  };
+
+  const executeDelete = async () => {
+    if (listToDelete === null) return;
+    setMutationError("");
+
+    try {
+      await deleteMutation.mutateAsync(listToDelete);
+    } catch (error: unknown) {
+      setMutationError(
+        error instanceof Error ? error.message : "Failed to delete list",
+      );
+    } finally {
+      setListToDelete(null);
+    }
   };
 
   return (
@@ -95,9 +123,13 @@ function Dashboard() {
           <h1 className="text-4xl font-bold text-black">My Lists</h1>
 
           <button
-            onClick={() => setShowCreateModal(true)}
+            onClick={() => {
+              setMutationError("");
+              setShowCreateModal(true);
+            }}
             className="cursor-pointer flex items-center gap-2 bg-blue-600 text-white px-2.5 py-2.5 rounded-lg hover:bg-blue-800 transition-colors shadow-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={loading || error !== ""}
+            disabled={isLoading}
+            aria-label="Create new list"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -114,16 +146,15 @@ function Dashboard() {
           </button>
         </div>
 
-        {error && (
+        {errorMessage && (
           <div className="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-            {error}
+            {errorMessage}
           </div>
         )}
 
-        {loading ? (
+        {isLoading ? (
           <div className="flex flex-col items-center justify-center min-h-[60vh]">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-
             <p className="text-xl text-gray-600 font-semibold">
               Loading your lists
             </p>
@@ -139,9 +170,11 @@ function Dashboard() {
             </p>
 
             <button
-              onClick={() => setShowCreateModal(true)}
-              className="cursor-pointer bg-blue-600 text-white px-6 py-3 rounded-lg text-lg hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={error !== ""}
+              onClick={() => {
+                setMutationError("");
+                setShowCreateModal(true);
+              }}
+              className="cursor-pointer bg-blue-600 text-white px-6 py-3 rounded-lg text-lg hover:bg-blue-800 transition-colors"
             >
               Create your first list
             </button>
@@ -153,28 +186,39 @@ function Dashboard() {
                 key={list.id}
                 className="relative bg-white rounded-lg shadow-md p-6 flex flex-col justify-between hover:shadow-lg transition-shadow"
               >
-                <button
-                  onClick={() => confirmDelete(list.id)}
-                  className="cursor-pointer absolute top-4 right-4 p-2 text-red-600 bg-red-50 hover:bg-red-100 rounded-full transition-colors"
-                >
-                  <TrashIcon />
-                </button>
+                <div className="absolute top-4 right-4 flex items-center gap-1">
+                  <button
+                    onClick={() => openRenameModal(list)}
+                    className="cursor-pointer p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-full transition-colors"
+                    aria-label={`Rename ${list.name}`}
+                  >
+                    <EditIcon />
+                  </button>
+
+                  <button
+                    onClick={() => setListToDelete(list.id)}
+                    className="cursor-pointer p-2 text-red-600 bg-red-50 hover:bg-red-100 rounded-full transition-colors"
+                    aria-label={`Delete ${list.name}`}
+                  >
+                    <TrashIcon />
+                  </button>
+                </div>
 
                 <div>
                   <h3
-                    className="text-2xl font-bold text-gray-800 mb-2 truncate pr-8"
+                    className="text-2xl font-bold text-gray-800 mb-2 truncate pr-20"
                     title={list.name}
                   >
                     {list.name}
                   </h3>
 
                   <div className="flex space-x-2 mb-4">
-                    <span className="bg-green-100 text-green-800 text-xs px-2 py-1 rounded capitalize">
+                    <span className="bg-green-100 text-green-800 text-xs px-2 py-1 rounded uppercase">
                       {list.provider.toUpperCase()}
                     </span>
 
                     {list.type && (
-                      <span className="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded capitalize">
+                      <span className="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded uppercase">
                         {list.type.toUpperCase()}
                       </span>
                     )}
@@ -195,7 +239,6 @@ function Dashboard() {
         )}
       </div>
 
-      {/* Create List Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
@@ -214,6 +257,7 @@ function Dashboard() {
                   value={newListName}
                   onChange={(event) => setNewListName(event.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+                  maxLength={100}
                   required
                   placeholder="Choose a name for your list"
                 />
@@ -277,9 +321,59 @@ function Dashboard() {
 
                 <button
                   type="submit"
-                  className="cursor-pointer px-4 py-2 bg-blue-600 text-white font-medium hover:bg-blue-800 rounded-lg transition-colors"
+                  disabled={createMutation.isPending}
+                  className="cursor-pointer px-4 py-2 bg-blue-600 text-white font-medium hover:bg-blue-800 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Create
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {listToRename && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+            <h2 className="text-center text-2xl font-bold mb-4 text-black">
+              Rename List
+            </h2>
+
+            <form onSubmit={handleRenameList}>
+              <div className="mb-6">
+                <label className="block text-black font-bold mb-2">
+                  List Name
+                </label>
+
+                <input
+                  type="text"
+                  value={renameValue}
+                  onChange={(event) => setRenameValue(event.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+                  maxLength={100}
+                  required
+                  placeholder="Enter new list name"
+                />
+              </div>
+
+              <div className="flex justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setListToRename(null);
+                    setRenameValue("");
+                  }}
+                  className="cursor-pointer px-4 py-2 text-gray-600 font-medium bg-gray-200 hover:bg-gray-300 rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={renameMutation.isPending}
+                  className="cursor-pointer px-4 py-2 bg-blue-600 text-white font-medium hover:bg-blue-800 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Save
                 </button>
               </div>
             </form>
@@ -292,6 +386,7 @@ function Dashboard() {
         title="Delete List"
         message="Are you sure you want to delete this list? This action cannot be undone."
         confirmText="Delete"
+        isLoading={deleteMutation.isPending}
         onConfirm={executeDelete}
         onCancel={() => setListToDelete(null)}
       />

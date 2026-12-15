@@ -1,2 +1,6 @@
 .vscode
 .idea
+.env
+*.log
+.DS_Store
+db/

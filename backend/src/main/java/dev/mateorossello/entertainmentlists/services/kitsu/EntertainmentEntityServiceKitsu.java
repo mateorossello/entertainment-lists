@@ -5,6 +5,7 @@ import dev.mateorossello.entertainmentlists.services.EntertainmentEntityService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -19,13 +20,15 @@ public class EntertainmentEntityServiceKitsu implements EntertainmentEntityServi
     // Supports types: anime, manga
 
     private static final String PROVIDER_NAME = "KITSU";
+    private static final Set<String> SUPPORTED_TYPES = Set.of("anime", "manga");
     private static final String BASE_URL = "https://kitsu.io/api/edge/";
     private static final int LIMIT = 10;
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
 
     public EntertainmentEntityServiceKitsu(WebClient.Builder webClientBuilder, ObjectMapper objectMapper) {
-        this.webClient = webClientBuilder.baseUrl(BASE_URL)
+        this.webClient = webClientBuilder.clone()
+            .baseUrl(BASE_URL)
             .defaultHeader("Accept", "application/vnd.api+json")
             .build();
         this.objectMapper = objectMapper;
@@ -37,15 +40,17 @@ public class EntertainmentEntityServiceKitsu implements EntertainmentEntityServi
     }
 
     @Override
+    public Set<String> getSupportedTypes() {
+        return SUPPORTED_TYPES;
+    }
+
+    @Override
     public Mono<Map<String, Object>> getEntityById(Long id, Map<String, String> parameters) {
         String type = parameters.get("type");
-
-        if (type == null) {
-            return Mono.error(new IllegalArgumentException("Type parameter is required"));
-        }
+        validateType(type);
 
         return webClient.get()
-            .uri(uriBuilder -> uriBuilder.path(type + "/" + id).build())
+            .uri(uriBuilder -> uriBuilder.pathSegment(type, String.valueOf(id)).build())
             .retrieve()
             .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
@@ -53,17 +58,14 @@ public class EntertainmentEntityServiceKitsu implements EntertainmentEntityServi
     @Override
     public Mono<PaginatedResponse> getAllEntities(Map<String, String> parameters) {
         String type = parameters.get("type");
-
-        if (type == null) {
-            return Mono.error(new IllegalArgumentException("Type parameter is required"));
-        }
+        validateType(type);
 
         int page = extractPage(parameters, 0);
         int offset = extractOffset(page, LIMIT);
 
         return webClient.get()
             .uri(uriBuilder -> {
-                uriBuilder.path(type)
+                uriBuilder.pathSegment(type)
                     .queryParam("page[limit]", LIMIT)
                     .queryParam("page[offset]", offset);
                 
@@ -81,10 +83,11 @@ public class EntertainmentEntityServiceKitsu implements EntertainmentEntityServi
     @Override
     public Mono<PaginatedResponse> searchEntities(Map<String, String> parameters) {
         String type = parameters.get("type");
-        String query = parameters.get("query");
+        validateType(type);
 
-        if (type == null || query == null) {
-            return Mono.error(new IllegalArgumentException("Type and query parameters are required"));
+        String query = parameters.get("query");
+        if (query == null || query.isBlank()) {
+            return Mono.error(new IllegalArgumentException("Query parameter is required"));
         }
 
         // Kitsu API bug (Temporary fix)
@@ -93,7 +96,7 @@ public class EntertainmentEntityServiceKitsu implements EntertainmentEntityServi
 
         return webClient.get()
             .uri(uriBuilder -> {
-                uriBuilder.path(type)
+                uriBuilder.pathSegment(type)
                     .queryParam("page[limit]", 20)
                     .queryParam("page[offset]", 0)
                     .queryParam("filter[text]", query);
@@ -114,7 +117,8 @@ public class EntertainmentEntityServiceKitsu implements EntertainmentEntityServi
     }
 
     private int extractPage(Map<String, String> parameters, int defaultPage) {
-        return parameters.get("page") != null ? Integer.parseInt(parameters.get("page")) : defaultPage;
+        int page = parameters.get("page") != null ? Integer.parseInt(parameters.get("page")) : defaultPage;
+        return Math.max(0, page);
     }
 
     private int extractOffset(int page, int limit) {

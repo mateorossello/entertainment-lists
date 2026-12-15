@@ -72,6 +72,7 @@ function Login() {
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+              maxLength={100}
               required
               placeholder="Your username"
             />
@@ -90,6 +91,7 @@ function Login() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500"
+              maxLength={100}
               required
               placeholder="Your password"
             />

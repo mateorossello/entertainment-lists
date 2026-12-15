@@ -20,6 +20,12 @@ The application uses an in-memory H2 database for development purposes.
 
 You will also need to create a `.env` file in the `backend` directory containing your API keys for the external providers to work correctly.
 
+Alternatively, you can run the full stack (PostgreSQL, backend, and frontend) using Docker:
+
+```bash
+docker compose up --build
+```
+
 ---
 
 ## API endpoints
@@ -69,6 +75,7 @@ Remove an entity from a specific list.
 -   **Styling:** Tailwind CSS
 
 ### General
+-   **Containerization:** Docker & Docker Compose
 -   **Version control:** Git
 
 ---
