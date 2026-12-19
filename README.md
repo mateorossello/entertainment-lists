@@ -2,8 +2,6 @@
 
 Project - General Solution for Performing CRUD Operations on User Lists Derived from Database Data
 
----
-
 ## Features
 
 -   Consume external APIs to get information on various types of entertainment content.
@@ -11,12 +9,9 @@ Project - General Solution for Performing CRUD Operations on User Lists Derived 
 -   CRUD operations (Create, Read, Update and Delete).
 -   Example implementations (Kitsu and TMDB).
 
----
-
 ## How to get started
 
-To run the project, you need to have a Java Development Kit (JDK) installed, preferably **JDK 21**, and **Maven**.
-The application uses an in-memory H2 database for development purposes.
+To run the project, you need to have a Java Development Kit (JDK) installed, preferably **JDK 21**, **Maven**, and **Node.js**. The application uses a local file-based H2 database for development purposes.
 
 You will also need to create a `.env` file in the `backend` directory containing your API keys for the external providers to work correctly.
 
@@ -25,8 +20,6 @@ Alternatively, you can run the full stack (PostgreSQL, backend, and frontend) us
 ```bash
 docker compose up --build
 ```
-
----
 
 ## API endpoints
 
@@ -42,7 +35,7 @@ Get a paginated list of entities from an external API (requires `provider` and `
 -   **GET /api/entertainment-entity/search**
 Search for entities in an external API (requires `provider`, `type`, and `query` parameters).
 -   **GET /api/entertainment-entity/{id}**
-Get detailed information about a specific entity from an external API.
+Get detailed information about a specific entity from an external API (requires `provider` and `type` query parameters).
 
 ### Entertainment List
 -   **GET /api/entertainment-list**
@@ -60,22 +53,18 @@ Add an entity to a specific list.
 -   **DELETE /api/entertainment-list/{id}/entities/{entityId}**
 Remove an entity from a specific list.
 
----
-
 ## Technologies used
 
 ### Backend
 -   **Framework:** Spring Boot
 -   **Language:** Java
--   **Database:** H2 (in-memory)
+-   **Database:** H2 (file-based) and PostgreSQL
 
 ### Frontend
--   **Framework:** React + Vite
+-   **Framework:** React and Vite
 -   **Language:** TypeScript
 -   **Styling:** Tailwind CSS
 
 ### General
 -   **Containerization:** Docker & Docker Compose
--   **Version control:** Git
-
----
+-   **Version Control:** Git
